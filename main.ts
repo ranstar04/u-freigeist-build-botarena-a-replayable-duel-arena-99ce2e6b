@@ -10,7 +10,7 @@
 // Local check:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -28,16 +28,31 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
+// Fail loudly before copying anything if the entry is incomplete: the gate
+// needs game/index.html at the root and 3-4 screenshots, cover first by name.
+const indexHtml = join(here, 'game', 'index.html');
+if (!existsSync(indexHtml)) {
+  console.error('BotArena: game/index.html is missing');
+  process.exit(1);
+}
+const screenshotNames = existsSync(join(here, 'screenshots'))
+  ? readdirSync(join(here, 'screenshots')).filter((name) => !name.startsWith('.')).sort()
+  : [];
+if (screenshotNames.length < 3 || screenshotNames.length > 4) {
+  console.error(`BotArena: expected 3-4 screenshots, found ${screenshotNames.length}`);
+  process.exit(1);
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
-}
+cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log('BotArena: wrote game/, screenshots/ and dossier.json');
+  console.log(
+    `BotArena: wrote game/, screenshots/ (${screenshotNames.join(', ')}) and dossier.json`,
+  );
 } catch (error) {
   if (error instanceof DossierError) {
     console.error(`BotArena: dossier refused: ${error.message}`);
