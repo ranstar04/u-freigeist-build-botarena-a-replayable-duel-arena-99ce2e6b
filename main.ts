@@ -62,9 +62,18 @@ mkdirSync(join(out, 'screenshots'), { recursive: true });
 cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
 try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  const dossierPath = join(out, 'dossier.json');
+  writeFileSync(dossierPath, buildDossier(out, caps));
+  // Read the size back so a truncated or empty dossier fails here, in the
+  // entry program's own log, instead of surfacing as a silent gate refusal.
+  const dossierBytes = statSync(dossierPath).size;
+  if (dossierBytes === 0) {
+    console.error('BotArena: dossier.json was written empty');
+    process.exit(1);
+  }
   console.log(
-    `BotArena: wrote game/, screenshots/ (${screenshotNames.join(', ')}) and dossier.json`,
+    `BotArena: wrote game/, screenshots/ (${screenshotNames.join(', ')}) `
+    + `and dossier.json (${dossierBytes} bytes)`,
   );
 } catch (error) {
   if (error instanceof DossierError) {

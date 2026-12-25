@@ -457,6 +457,9 @@ function developerScreen() {
               <tr><td><code>state.capacityLeft</code></td><td>your capacity this leg (starts 24)</td></tr>
               <tr><td><code>state.ordersLeft</code></td><td>orders remaining incl. this one</td></tr>
               <tr><td><code>state.seat</code></td><td>'A' or 'B'; Seat A wins equal bids</td></tr>
+              <tr><td><code>state.leg</code> / <code>state.orderIndex</code></td><td>leg 0–1 (seats swap in leg 1), order 0–29</td></tr>
+              <tr><td><code>state.score</code> / <code>state.opponentScore</code></td><td>running duel totals before this order</td></tr>
+              <tr><td><code>state.costPerUnit</code> / <code>state.tiePrioritySeat</code></td><td>3 points per unit; tie seat is 'A'</td></tr>
               <tr><td><code>state.history</code></td><td>revealed orders this leg only</td></tr>
               <tr><td><code>state.seed</code></td><td>derive pseudo-randomness from this</td></tr>
             </tbody>

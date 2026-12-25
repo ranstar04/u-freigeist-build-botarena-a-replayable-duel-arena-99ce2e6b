@@ -280,12 +280,49 @@ export function importDuelLogJson(text) {
     throw new Error('Duel log must contain exactly two legs.');
   }
   for (const leg of parsed.legs) {
-    if (!Array.isArray(leg.events) || leg.events.length !== DUEL_RULES.ordersPerLeg) {
+    if (!leg || !Array.isArray(leg.events) || leg.events.length !== DUEL_RULES.ordersPerLeg) {
       throw new Error('Each leg must contain exactly 30 order events.');
     }
   }
-  if (typeof parsed.seed !== 'string' || !parsed.botA || !parsed.botB || !parsed.totals) {
+  const botShape = (bot) => bot && typeof bot.id === 'string' && typeof bot.name === 'string';
+  if (typeof parsed.seed !== 'string' || !botShape(parsed.botA) || !botShape(parsed.botB)
+    || !parsed.totals || typeof parsed.totals !== 'object') {
     throw new Error('Duel log is missing seed, bots, or totals.');
+  }
+  // Every event must carry the fields the replay screen reads, and the
+  // totals must be the sum of the event profits, so a hand-edited or
+  // truncated log is refused here instead of crashing the replay.
+  const profitByBot = { [parsed.botA.id]: 0, [parsed.botB.id]: 0 };
+  for (const leg of parsed.legs) {
+    for (const event of leg.events) {
+      const order = event && event.order;
+      const shapeOk = order
+        && Number.isInteger(order.size) && order.size >= DUEL_RULES.minOrderSize
+        && order.size <= DUEL_RULES.maxOrderSize
+        && Number.isInteger(order.ceiling) && order.ceiling >= DUEL_RULES.minCeiling
+        && order.ceiling <= DUEL_RULES.maxCeiling
+        && order.cost === DUEL_RULES.costPerUnit * order.size
+        && event.bids && event.valid && event.capacityAfter
+        && (event.winnerSeat === null || event.winnerSeat === 'A' || event.winnerSeat === 'B')
+        && Number.isInteger(event.profit) && event.profit >= 0
+        && typeof event.reason === 'string';
+      if (!shapeOk) {
+        throw new Error('Duel log has an order event with missing or invalid fields.');
+      }
+      if (event.winnerBotId != null) {
+        if (!(event.winnerBotId in profitByBot)) {
+          throw new Error('Duel log names a winner who is not one of the two bots.');
+        }
+        profitByBot[event.winnerBotId] += event.profit;
+      } else if (event.profit !== 0) {
+        throw new Error('Duel log gives profit to an order nobody won.');
+      }
+    }
+  }
+  for (const bot of [parsed.botA, parsed.botB]) {
+    if (parsed.totals[bot.id] !== profitByBot[bot.id]) {
+      throw new Error('Duel log totals do not match its order events.');
+    }
   }
   const recomputed = hashDuelLog(parsed);
   if (parsed.hash && parsed.hash !== recomputed) {
