@@ -10,7 +10,7 @@
 // Local check:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
@@ -41,6 +41,19 @@ const screenshotNames = existsSync(join(here, 'screenshots'))
 if (screenshotNames.length < 3 || screenshotNames.length > 4) {
   console.error(`BotArena: expected 3-4 screenshots, found ${screenshotNames.length}`);
   process.exit(1);
+}
+// Each screenshot must be an image the gate accepts and within its byte cap,
+// checked here so an oversized render fails before anything is copied.
+for (const name of screenshotNames) {
+  if (!/\.(jpe?g|png)$/i.test(name)) {
+    console.error(`BotArena: screenshot ${name} is not a .jpg or .png image`);
+    process.exit(1);
+  }
+  const bytes = statSync(join(here, 'screenshots', name)).size;
+  if (bytes > caps.screenshots.max_bytes) {
+    console.error(`BotArena: screenshot ${name} is ${bytes} bytes, over the 256 KiB cap`);
+    process.exit(1);
+  }
 }
 
 mkdirSync(out, { recursive: true });
