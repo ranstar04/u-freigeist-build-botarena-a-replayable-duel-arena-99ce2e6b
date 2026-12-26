@@ -61,6 +61,22 @@ cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
+// Verify the copy landed whole: the gate reads the output tree, not the
+// source, so a partial copy must fail here rather than at grading time.
+if (!existsSync(join(out, 'game', 'index.html'))) {
+  console.error('BotArena: copied output is missing game/index.html');
+  process.exit(1);
+}
+const copiedScreenshots = readdirSync(join(out, 'screenshots'))
+  .filter((name) => !name.startsWith('.')).sort();
+if (copiedScreenshots.join(',') !== screenshotNames.join(',')) {
+  console.error(
+    `BotArena: copied screenshots ${copiedScreenshots.join(', ')} `
+    + `do not match source ${screenshotNames.join(', ')}`,
+  );
+  process.exit(1);
+}
+
 try {
   const dossierPath = join(out, 'dossier.json');
   writeFileSync(dossierPath, buildDossier(out, caps));

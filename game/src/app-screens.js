@@ -480,7 +480,7 @@ function developerScreen() {
             <button type="button" data-action="copy-export">Copy JSON</button>
           </div>
           <h3>Import duel log JSON</h3>
-          <p>Paste an exported log or choose the file. The hash is verified before the replay opens.</p>
+          <p>Paste an exported log or choose the file. Structure, event fields, totals and hash are verified before the replay opens; a damaged or hand-edited log is refused with the reason.</p>
           <textarea id="import-text" rows="7" placeholder='{"format":"botarena-duel-log", …}'>${esc(state.developer.importText)}</textarea>
           <div class="button-row">
             <button type="button" class="primary" data-action="import-log">Import &amp; open replay</button>
